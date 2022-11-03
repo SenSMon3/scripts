@@ -30,3 +30,13 @@ def group(files):
                 hashes[hashlib.file_digest(f, "sha256").hexdigest()].append(p)
         duplicates.extend(group for group in hashes.values() if len(group) > 1)
     return duplicates
+
+
+def decode(p):
+    b = p.read_bytes()
+    if b.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return b.decode("utf16")
+    try:
+        return b.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return b.decode("gb18030")
