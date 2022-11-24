@@ -107,3 +107,50 @@ def sheet(files, target):
             fill="#afbed0",
         )
     pic.save(target)
+
+
+def process(cmd, src, dest, size):
+    if cmd in ("rename", "flatten", "sort"):
+        shutil.copy2(src, dest)
+    elif cmd in ("resize", "webp-to-png"):
+        with Image.open(src) as im:
+            im = ImageOps.exif_transpose(im)
+            if cmd == "resize":
+                im.thumbnail((size, size))
+            im.save(dest, format="PNG")
+    elif cmd == "utf8":
+        with dest.open("x", encoding="utf8", newline="") as f:
+            f.write(decode(src))
+    elif cmd in ("extract-audio", "compress-video"):
+        opts = (
+            ["-map", "0:a:0", "-vn", "-c:a", "pcm_s16le"]
+            if cmd == "extract-audio"
+            else [
+                "-map",
+                "0:v:0",
+                "-map",
+                "0:a?",
+                "-c:v",
+                "libx264",
+                "-crf",
+                "25",
+                "-c:a",
+                "aac",
+                "-movflags",
+                "+faststart",
+            ]
+        )
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-nostdin",
+                "-v",
+                "error",
+                "-n",
+                "-i",
+                str(src),
+                *opts,
+                str(dest),
+            ],
+            check=True,
+        )
