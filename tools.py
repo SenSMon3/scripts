@@ -154,3 +154,133 @@ def process(cmd, src, dest, size):
             ],
             check=True,
         )
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "cmd",
+        choices=[
+            "rename",
+            "duplicates",
+            "flatten",
+            "sort",
+            "resize",
+            "webp-to-png",
+            "sheet",
+            "extract-audio",
+            "compress-video",
+            "merge-csv",
+            "utf8",
+        ],
+    )
+    parser.add_argument("source", type=Path)
+    parser.add_argument("-o", "--out", type=Path, help="必须是不存在的新目录")
+    parser.add_argument("--apply", action="store_true", help="执行写入，默认只列出计划")
+    parser.add_argument("--recursive", action="store_true")
+    parser.add_argument("--size", type=int, default=720)
+    parser.add_argument("--prefix", default="file")
+    a = parser.parse_args()
+    cmd = a.cmd
+    src = a.source.resolve()
+    if not src.is_dir():
+        parser.error("输入必须是目录")
+    if not 1 <= a.size <= 16384:
+        parser.error("尺寸超出范围")
+    if not a.prefix or any(c in a.prefix for c in '\\/:*?"<>|'):
+        parser.error("无效前缀")
+    files = sorted(
+        p
+        for p in (src.rglob("*") if a.recursive else src.iterdir())
+        if not p.is_symlink() and p.is_file() and p.resolve().is_relative_to(src)
+    )
+    allowed = {
+        "sheet": PIC,
+        "resize": PIC,
+        "webp-to-png": {".webp"},
+        "merge-csv": {".csv"},
+        "extract-audio": VIDEO,
+        "compress-video": VIDEO,
+        "utf8": {".txt", ".csv", ".srt", ".md", ".json", ".ass", ".vtt"},
+    }
+    if cmd in allowed:
+        files = [p for p in files if p.suffix.lower() in allowed[cmd]]
+    if not files:
+        parser.error("没有符合条件的文件")
+    if cmd == "merge-csv" and not a.apply:
+        merge_csv(files, None)
+    if cmd == "duplicates":
+        groups = group(files)
+        print(f"{len(files)} 个文件，{len(groups)} 组内容相同")
+        for i, paths in enumerate(groups, 1):
+            print(f"  {i}. " + " = ".join(str(p.relative_to(src)) for p in paths))
+        return
+    if a.out:
+        out = a.out.resolve()
+        if out.exists() or out.is_relative_to(src):
+            parser.error("输出必须是源目录之外的全新目录")
+    elif a.apply:
+        parser.error("执行时需要 -o 输出目录")
+    plan = []
+    used = set()
+    if cmd in ("sheet", "merge-csv"):
+        plan = [(files, Path("contact-sheet.png" if cmd == "sheet" else "merged.csv"))]
+    else:
+        for i, p in enumerate(files, 1):
+            name = p.relative_to(src)
+            if cmd == "rename":
+                name = Path(f"{a.prefix}_{i:04d}" + p.suffix.lower())
+            if cmd == "flatten":
+                name = Path(p.name)
+            if cmd == "sort":
+                ext = p.suffix.lower()
+                folder = (
+                    "images"
+                    if ext in PIC
+                    else "videos"
+                    if ext in VIDEO
+                    else "docs"
+                    if ext in {".docx", ".pdf", ".txt", ".csv", ".md"}
+                    else "archives"
+                    if ext in {".zip", ".rar", ".7z"}
+                    else "other"
+                )
+                name = Path(folder) / p.name
+            if cmd in ("resize", "webp-to-png"):
+                name = name.with_suffix(".png")
+            if cmd == "compress-video":
+                name = name.with_suffix(".mp4")
+            if cmd == "extract-audio":
+                name = name.with_suffix(".wav")
+            candidate = name
+            n = 1
+            while str(candidate).casefold() in used:
+                n += 1
+                candidate = name.with_name(f"{name.stem}-{n}{name.suffix}")
+            used.add(str(candidate).casefold())
+            plan.append((p, candidate))
+    print(
+        ("写入副本" if a.apply else "只预览")
+        + f"   {cmd}   /   {len(files)} 个输入   /   {len(plan)} 个输出"
+    )
+    if a.apply:
+        out.mkdir(parents=True, exist_ok=False)
+    for p, name in plan:
+        print(f"  {p.relative_to(src) if isinstance(p, Path) else len(p)}  →  {name}")
+        if not a.apply:
+            continue
+        target = out / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if cmd == "sheet":
+            sheet(p, target)
+        elif cmd == "merge-csv":
+            merge_csv(p, target)
+        else:
+            process(cmd, p, target, a.size)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, OSError, csv.Error, subprocess.CalledProcessError) as exc:
+        sys.exit("错误 · " + str(exc))
