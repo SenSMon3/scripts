@@ -30,3 +30,16 @@ def test_safe_copy(tmp_path, monkeypatch):
         with pytest.raises(SystemExit):
             invoke(monkeypatch, cmd, src, "-o", out, "--apply")
     assert (src / "a.txt").read_text() == "x"
+
+
+def test_pictures(tmp_path, monkeypatch):
+    src = tmp_path / "in"
+    src.mkdir()
+    Image.new("RGB", (70, 50)).save(src / "input.webp")
+    for cmd in ["webp-to-png", "sheet", "resize"]:
+        out = tmp_path / cmd
+        invoke(monkeypatch, cmd, src, "-o", out, "--apply", "--size", 35)
+        with Image.open(next(out.glob("*.png"))) as im:
+            if cmd == "resize":
+                assert im.size == (35, 25)
+            im.verify()
