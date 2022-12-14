@@ -80,3 +80,16 @@ def test_no_read_for_unique_sizes(tmp_path, monkeypatch):
         [tmp_path / "first", tmp_path / "third"]
     ]
     assert len(calls) == 3 and str(tmp_path / "unique") not in calls
+
+
+@pytest.mark.parametrize("bad", ["b,a\n1,2\n", "a,b\n1,2,3\n", "a,b\n1\n"])
+def test_csv_mismatch_leaves_no_partial_table(tmp_path, monkeypatch, bad):
+    src = tmp_path / "tables"
+    src.mkdir()
+    (src / "a.csv").write_text("a,b\n1,2\n", encoding="utf8")
+    (src / "b.csv").write_text(bad, encoding="utf8")
+    with pytest.raises(ValueError):
+        invoke(monkeypatch, "merge-csv", src)
+    with pytest.raises(ValueError):
+        invoke(monkeypatch, "merge-csv", src, "-o", tmp_path / "out", "--apply")
+    assert not (tmp_path / "out/merged.csv").exists()
