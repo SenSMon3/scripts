@@ -58,3 +58,25 @@ def test_text(tmp_path, monkeypatch):
     ]
     invoke(monkeypatch, "utf8", src, "-o", tmp_path / "text", "--apply")
     assert (tmp_path / "text/a.csv").read_text("utf8").endswith("小岛\n")
+
+
+def test_no_read_for_unique_sizes(tmp_path, monkeypatch):
+    for name, data in [
+        ("first", "a"),
+        ("second", "b"),
+        ("third", "a"),
+        ("unique", "ab"),
+    ]:
+        (tmp_path / name).write_text(data)
+    calls = []
+    digest = tools.hashlib.file_digest
+
+    def checked(file, algorithm):
+        calls.append(file.name)
+        return digest(file, algorithm)
+
+    monkeypatch.setattr(tools.hashlib, "file_digest", checked)
+    assert tools.group(sorted(tmp_path.iterdir())) == [
+        [tmp_path / "first", tmp_path / "third"]
+    ]
+    assert len(calls) == 3 and str(tmp_path / "unique") not in calls
