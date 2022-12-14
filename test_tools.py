@@ -43,3 +43,18 @@ def test_pictures(tmp_path, monkeypatch):
             if cmd == "resize":
                 assert im.size == (35, 25)
             im.verify()
+
+
+def test_text(tmp_path, monkeypatch):
+    src = tmp_path / "in"
+    src.mkdir()
+    (src / "a.csv").write_bytes("name\n小岛\n".encode("gbk"))
+    (src / "b.csv").write_text("name\n山\n", "utf8")
+    invoke(monkeypatch, "merge-csv", src, "-o", tmp_path / "out", "--apply")
+    assert (tmp_path / "out/merged.csv").read_text("utf-8-sig").splitlines() == [
+        "name",
+        "小岛",
+        "山",
+    ]
+    invoke(monkeypatch, "utf8", src, "-o", tmp_path / "text", "--apply")
+    assert (tmp_path / "text/a.csv").read_text("utf8").endswith("小岛\n")
