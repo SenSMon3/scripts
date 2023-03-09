@@ -48,3 +48,13 @@ def snapshot(root):
         path.relative_to(root).as_posix(): fingerprint(path)
         for path in regular_files(root)
     }
+
+
+def save(root, target):
+    root, target = Path(root).resolve(), Path(target)
+    if target.resolve().is_relative_to(root) or target.is_symlink():
+        raise ValueError("save the manifest outside the input folder")
+    result = {"version": 1, "files": snapshot(root)}
+    with target.open("x", encoding="utf8", newline="\n") as fp:
+        json.dump(result, fp, sort_keys=True, ensure_ascii=False, indent=2)
+        fp.write("\n")
