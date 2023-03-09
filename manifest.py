@@ -20,3 +20,23 @@ def fingerprint(path):
     ):
         raise OSError(f"file changed during read: {path.name}")
     return after.st_size, digest
+
+
+def regular_files(root):
+    if not root.is_dir():
+        raise NotADirectoryError(root)
+
+    def fail(error):
+        raise error
+
+    for base, dirs, files in os.walk(root, onerror=fail):
+        current = Path(base)
+        dirs[:] = sorted(
+            d for d in dirs
+            if not (current / d).is_symlink()
+            and not getattr(current / d, "is_junction", lambda: False)()
+        )
+        for filename in sorted(files):
+            path = current / filename
+            if not path.is_symlink() and path.is_file():
+                yield path
