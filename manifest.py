@@ -40,3 +40,11 @@ def regular_files(root):
             path = current / filename
             if not path.is_symlink() and path.is_file():
                 yield path
+
+
+def snapshot(root):
+    root = Path(root).resolve(strict=True)
+    return {
+        path.relative_to(root).as_posix(): fingerprint(path)
+        for path in regular_files(root)
+    }
