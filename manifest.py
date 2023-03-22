@@ -58,3 +58,23 @@ def save(root, target):
     with target.open("x", encoding="utf8", newline="\n") as fp:
         json.dump(result, fp, sort_keys=True, ensure_ascii=False, indent=2)
         fp.write("\n")
+
+
+def read(path):
+    obj = json.loads(Path(path).read_text(encoding="utf8"))
+    if not isinstance(obj, dict) or obj.get("version") != 1:
+        raise ValueError("unknown manifest version")
+    if not isinstance(obj.get("files"), dict):
+        raise ValueError("missing files")
+    result = {}
+    for name, value in obj["files"].items():
+        if not isinstance(value, list) or len(value) != 2:
+            raise ValueError("invalid file record")
+        size, digest = value
+        if (
+            type(size) is not int or size < 0 or not isinstance(digest, str)
+            or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest)
+        ):
+            raise ValueError("invalid size or digest")
+        result[name] = (size, digest)
+    return result
