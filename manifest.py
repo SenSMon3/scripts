@@ -78,3 +78,10 @@ def read(path):
             raise ValueError("invalid size or digest")
         result[name] = (size, digest)
     return result
+
+
+def by_content(files):
+    groups = defaultdict(list)
+    for name in sorted(files):
+        groups[files[name]].append(name)
+    return dict(groups)
