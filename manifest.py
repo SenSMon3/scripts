@@ -85,3 +85,12 @@ def by_content(files):
     for name in sorted(files):
         groups[files[name]].append(name)
     return dict(groups)
+
+
+def moves(left, right):
+    a, b = by_content(left), by_content(right)
+    return sorted(
+        (paths[0], b[key][0])
+        for key, paths in a.items()
+        if len(paths) == 1 and len(b.get(key, [])) == 1
+    )
