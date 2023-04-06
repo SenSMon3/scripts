@@ -94,3 +94,16 @@ def moves(left, right):
         for key, paths in a.items()
         if len(paths) == 1 and len(b.get(key, [])) == 1
     )
+
+
+def diff(old, new):
+    common = old.keys() & new.keys()
+    lost = {name: old[name] for name in old.keys() - common}
+    found = {name: new[name] for name in new.keys() - common}
+    moved = moves(lost, found)
+    return {
+        "changed": sorted(name for name in common if old[name] != new[name]),
+        "moved": moved,
+        "missing": sorted(lost.keys() - {a for a, _ in moved}),
+        "added": sorted(found.keys() - {b for _, b in moved}),
+    }
