@@ -114,3 +114,8 @@ def duplicate_bytes(files):
         size * (len(paths) - 1)
         for (size, _), paths in by_content(files).items()
     )
+
+
+def inventory(path):
+    p = Path(path)
+    return snapshot(p) if p.is_dir() else read(p)
