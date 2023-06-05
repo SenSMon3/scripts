@@ -107,3 +107,10 @@ def diff(old, new):
         "missing": sorted(lost.keys() - {a for a, _ in moved}),
         "added": sorted(found.keys() - {b for _, b in moved}),
     }
+
+
+def duplicate_bytes(files):
+    return sum(
+        size * (len(paths) - 1)
+        for (size, _), paths in by_content(files).items()
+    )
