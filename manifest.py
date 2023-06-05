@@ -119,3 +119,34 @@ def duplicate_bytes(files):
 def inventory(path):
     p = Path(path)
     return snapshot(p) if p.is_dir() else read(p)
+
+
+def main(argv=None):
+    cli = argparse.ArgumentParser(description=__doc__)
+    commands = cli.add_subparsers(dest="action", required=True)
+    record = commands.add_parser("save")
+    record.add_argument("folder", type=Path)
+    record.add_argument("out", type=Path)
+    compare = commands.add_parser("diff")
+    compare.add_argument("old", type=Path)
+    compare.add_argument("new", type=Path)
+    stats = commands.add_parser("info")
+    stats.add_argument("source", type=Path)
+    args = cli.parse_args(argv)
+    if args.action == "save":
+        save(args.folder, args.out)
+    elif args.action == "info":
+        files = inventory(args.source)
+        print(json.dumps({"files": len(files), "duplicate_bytes": duplicate_bytes(files)}))
+    else:
+        result = diff(inventory(args.old), inventory(args.new))
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return int(any(result.values()))
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except (ValueError, OSError) as exc:
+        raise SystemExit(f"manifest: {exc}") from None
