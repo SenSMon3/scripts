@@ -18,3 +18,18 @@ def test_relative_names(tmp_path):
         items.append(m.snapshot(root))
     assert items[0] == items[1]
     assert list(items[0]) == ["图/图 01.txt"]
+
+
+def test_changed_during_read(tmp_path, monkeypatch):
+    p = tmp_path / "busy"
+    p.write_bytes(b"a")
+    original = m.hashlib.file_digest
+
+    def change(stream, algo):
+        result = original(stream, algo)
+        p.write_bytes(b"longer")
+        return result
+
+    monkeypatch.setattr(m.hashlib, "file_digest", change)
+    with pytest.raises(OSError, match="changed"):
+        m.fingerprint(p)
