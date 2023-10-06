@@ -33,3 +33,9 @@ def test_changed_during_read(tmp_path, monkeypatch):
     monkeypatch.setattr(m.hashlib, "file_digest", change)
     with pytest.raises(OSError, match="changed"):
         m.fingerprint(p)
+
+
+def test_manifest_inside_tree(tmp_path):
+    with pytest.raises(ValueError):
+        m.save(tmp_path, tmp_path / "index.json")
+    assert not list(tmp_path.iterdir())
