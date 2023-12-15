@@ -39,3 +39,13 @@ def test_manifest_inside_tree(tmp_path):
     with pytest.raises(ValueError):
         m.save(tmp_path, tmp_path / "index.json")
     assert not list(tmp_path.iterdir())
+
+
+def test_round_trip(tmp_path):
+    root = tmp_path / "input"
+    root.mkdir()
+    (root / "空.txt").touch()
+    path = tmp_path / "x.json"
+    m.save(root, path)
+    assert m.read(path) == m.snapshot(root)
+    assert str(tmp_path) not in path.read_text("utf8")
