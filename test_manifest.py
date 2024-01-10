@@ -59,3 +59,17 @@ def test_existing_manifest(tmp_path):
     with pytest.raises(FileExistsError):
         m.save(root, path)
     assert path.read_bytes() == b"keep"
+
+
+@pytest.mark.parametrize("bad", [
+    [], {"version": 2}, {"version": 1, "files": []},
+    {"version": 1, "files": {"a": [True, "f" * 64]}},
+    {"version": 1, "files": {"a": [-1, "a" * 64]}},
+    {"version": 1, "files": {"a": [0, "X" * 64]}},
+    {"version": 1, "files": {"a": None}},
+])
+def test_bad_record(tmp_path, bad):
+    path = tmp_path / "broken.json"
+    path.write_text(json.dumps(bad))
+    with pytest.raises(ValueError):
+        m.read(path)
