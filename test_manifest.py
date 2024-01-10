@@ -49,3 +49,13 @@ def test_round_trip(tmp_path):
     m.save(root, path)
     assert m.read(path) == m.snapshot(root)
     assert str(tmp_path) not in path.read_text("utf8")
+
+
+def test_existing_manifest(tmp_path):
+    root = tmp_path / "src"
+    root.mkdir()
+    path = tmp_path / "old.json"
+    path.write_bytes(b"keep")
+    with pytest.raises(FileExistsError):
+        m.save(root, path)
+    assert path.read_bytes() == b"keep"
