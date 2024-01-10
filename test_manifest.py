@@ -73,3 +73,8 @@ def test_bad_record(tmp_path, bad):
     path.write_text(json.dumps(bad))
     with pytest.raises(ValueError):
         m.read(path)
+
+
+def test_same_path():
+    result = m.diff({"a": (1, "old")}, {"a": (1, "new")})
+    assert result == {"changed": ["a"], "added": [], "missing": [], "moved": []}
