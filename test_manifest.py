@@ -78,3 +78,9 @@ def test_bad_record(tmp_path, bad):
 def test_same_path():
     result = m.diff({"a": (1, "old")}, {"a": (1, "new")})
     assert result == {"changed": ["a"], "added": [], "missing": [], "moved": []}
+
+
+def test_single_move():
+    result = m.diff({"old/x": (2, "x")}, {"new/y": (2, "x")})
+    assert result["moved"] == [("old/x", "new/y")]
+    assert not result["missing"] and not result["added"]
