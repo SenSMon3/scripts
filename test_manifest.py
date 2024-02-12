@@ -84,3 +84,10 @@ def test_single_move():
     result = m.diff({"old/x": (2, "x")}, {"new/y": (2, "x")})
     assert result["moved"] == [("old/x", "new/y")]
     assert not result["missing"] and not result["added"]
+
+
+def test_ambiguous_sources():
+    result = m.diff({"A": 1, "B": 1}, {"Y": 1})
+    assert not result["moved"]
+    assert result["missing"] == ["A", "B"]
+    assert result["added"] == ["Y"]
