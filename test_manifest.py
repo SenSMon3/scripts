@@ -91,3 +91,9 @@ def test_ambiguous_sources():
     assert not result["moved"]
     assert result["missing"] == ["A", "B"]
     assert result["added"] == ["Y"]
+
+
+def test_new_copy():
+    result = m.diff({"a": 1}, {"a": 1, "b": 1})
+    assert result["added"] == ["b"]
+    assert not result["moved"]
