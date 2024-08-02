@@ -97,3 +97,9 @@ def test_new_copy():
     result = m.diff({"a": 1}, {"a": 1, "b": 1})
     assert result["added"] == ["b"]
     assert not result["moved"]
+
+
+def test_swapped():
+    result = m.diff({"a": 1, "b": 2}, {"a": 2, "b": 1})
+    assert result["changed"] == ["a", "b"]
+    assert not result["moved"]
