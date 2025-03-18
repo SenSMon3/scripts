@@ -103,3 +103,8 @@ def test_swapped():
     result = m.diff({"a": 1, "b": 2}, {"a": 2, "b": 1})
     assert result["changed"] == ["a", "b"]
     assert not result["moved"]
+
+
+def test_bytes():
+    files = {"a": (8, "x"), "b": (8, "y"), "c": (8, "x"), "d": (8, "x")}
+    assert m.duplicate_bytes(files) == 16
