@@ -108,3 +108,15 @@ def test_swapped():
 def test_bytes():
     files = {"a": (8, "x"), "b": (8, "y"), "c": (8, "x"), "d": (8, "x")}
     assert m.duplicate_bytes(files) == 16
+
+
+def test_cli(tmp_path, capsys):
+    root = tmp_path / "src"
+    root.mkdir()
+    path = tmp_path / "old.json"
+    assert m.main(["save", str(root), str(path)]) == 0
+    assert m.main(["diff", str(path), str(root)]) == 0
+    capsys.readouterr()
+    (root / "new").touch()
+    assert m.main(["diff", str(path), str(root)]) == 1
+    assert json.loads(capsys.readouterr().out)["added"] == ["new"]
