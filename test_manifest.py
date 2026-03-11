@@ -120,3 +120,10 @@ def test_cli(tmp_path, capsys):
     (root / "new").touch()
     assert m.main(["diff", str(path), str(root)]) == 1
     assert json.loads(capsys.readouterr().out)["added"] == ["new"]
+
+
+def test_info(tmp_path, capsys):
+    for name in ("A", "B"):
+        (tmp_path / name).write_bytes(b"123")
+    assert m.main(["info", str(tmp_path)]) == 0
+    assert json.loads(capsys.readouterr().out) == {"files": 2, "duplicate_bytes": 3}
