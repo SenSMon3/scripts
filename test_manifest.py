@@ -127,3 +127,12 @@ def test_info(tmp_path, capsys):
         (tmp_path / name).write_bytes(b"123")
     assert m.main(["info", str(tmp_path)]) == 0
     assert json.loads(capsys.readouterr().out) == {"files": 2, "duplicate_bytes": 3}
+
+
+def test_diff_is_reversible():
+    a = {"old": "q", "m": "h", "same": "s", "gone": "n"}
+    b = {"new": "q", "m": "v", "same": "s", "plus": "w"}
+    left, right = m.diff(a, b), m.diff(b, a)
+    assert left["changed"] == right["changed"]
+    assert left["missing"] == right["added"] and right["missing"] == left["added"]
+    assert left["moved"] == [(y, x) for x, y in right["moved"]]
